@@ -220,8 +220,20 @@ async function fetchOpenMeteoChunk(
 
   const response = await fetch(`${OPEN_METEO_API_URL}?${params.toString()}`);
   if (!response.ok) {
+    if (response.status === 429) {
+      throw new Error("Weather provider rate limit reached. Please wait a moment and try again.");
+    }
     const text = await response.text().catch(() => "");
-    throw new Error(`Weather provider returned HTTP ${response.status}${text ? `: ${text}` : ""}`);
+    let reason = "";
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (typeof parsed === "object" && parsed !== null && "reason" in parsed && typeof parsed.reason === "string") {
+        reason = parsed.reason;
+      }
+    } catch {
+      // ignore non-JSON error body
+    }
+    throw new Error(reason || `Weather provider returned HTTP ${response.status}.`);
   }
 
   const data: unknown = await response.json();

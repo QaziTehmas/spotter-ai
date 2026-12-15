@@ -49,15 +49,37 @@ def _request_json(
         response_body = error.read()
         detail = response_body.decode("utf-8", errors="replace")[:500]
         provider_code = None
+        friendly_message = None
         try:
             payload = json.loads(response_body)
-            provider_error = payload.get("error") if isinstance(payload, dict) else None
-            if isinstance(provider_error, dict) and isinstance(provider_error.get("code"), int):
-                provider_code = provider_error["code"]
+            if isinstance(payload, dict):
+                provider_error = payload.get("error")
+                if isinstance(provider_error, dict):
+                    if isinstance(provider_error.get("code"), int):
+                        provider_code = provider_error["code"]
+                    if isinstance(provider_error.get("message"), str):
+                        friendly_message = provider_error["message"]
+                elif isinstance(payload.get("reason"), str):
+                    friendly_message = payload["reason"]
+                elif isinstance(payload.get("message"), str):
+                    friendly_message = payload["message"]
         except (json.JSONDecodeError, UnicodeDecodeError):
             pass
+
+        if provider_code == 2010:
+            friendly_message = (
+                "Could not find a nearby road for one of the selected locations. "
+                "Try a more specific city or street address."
+            )
+        elif error.code == 429:
+            friendly_message = (
+                "The routing provider is temporarily rate-limited. "
+                "Please wait a moment and try again."
+            )
+
+        message = friendly_message or f"Provider returned HTTP {error.code}: {detail}"
         raise ProviderError(
-            f"Provider returned HTTP {error.code}: {detail}",
+            message,
             http_status=error.code,
             provider_code=provider_code,
         ) from error
