@@ -1,4 +1,5 @@
 import type { TripPlan } from "./types";
+import { enrichPlanWithWeather } from "./weather";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api").replace(/\/$/, "");
 
@@ -89,5 +90,5 @@ export async function planTrip(input: PlanRequest): Promise<TripPlan> {
         : `Trip request failed (${response.status}).`;
     throw new Error(message);
   }
-  return body as TripPlan;
+  return enrichPlanWithWeather(body as TripPlan);
 }

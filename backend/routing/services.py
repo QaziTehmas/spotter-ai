@@ -387,27 +387,23 @@ def build_trip_plan(
     if not route_builds:
         raise ProviderError("Routing provider returned routes without usable geometry or travel times.")
 
-    forecasts = _fetch_forecasts(all_samples)
     times = _forecast_times(departure)
     routes = []
-    forecast_index = 0
     for route in route_builds:
         checkpoints = []
         for sample in route["samples"]:
-            forecast = forecasts[forecast_index]
-            forecast_index += 1
             eta = departure + timedelta(
                 seconds=route["duration_seconds"]
                 * sample["distance_miles"]
                 / (route["samples"][-1]["distance_miles"] or 1)
             )
-            hourly_forecast = _weather_for_forecast(forecast, times, load_weight_lb)
+            hourly_forecast = _weather_for_forecast(None, times, load_weight_lb)
             checkpoints.append(
                 {
                     "distance_miles": round(sample["distance_miles"], 2),
                     "coordinates": sample["coordinates"],
                     "eta": eta.isoformat(),
-                    "weather_at_eta": _weather_at_eta(forecast, eta, load_weight_lb),
+                    "weather_at_eta": _normalise_weather(None, None, None, load_weight_lb),
                     "forecast": hourly_forecast,
                 }
             )
