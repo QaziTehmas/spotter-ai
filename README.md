@@ -18,7 +18,7 @@ Spotter is a React + TypeScript frontend backed by Django. It compares available
 - [Local setup](#local-setup)
 - [Configuration](#configuration)
 - [HTTP API](#http-api)
-- [Deployment on Render](#deployment-on-render)
+- [Deployment (Render + Vercel)](#deployment-render--vercel)
 - [Validation](#validation)
 - [Troubleshooting](#troubleshooting)
 - [Limitations](#limitations)
@@ -210,11 +210,11 @@ Example request to `/api/plan/`:
 
 The trip response includes the normalized trip inputs, available routes, route geometry, checkpoint coordinates and ETAs, ETA weather/risk, hourly forecast samples, route summaries, recommendation status, and a note if fewer than three routes are available. Provider failures are returned as actionable errors; upstream failures may result in HTTP 502.
 
-## Deployment on Render
+## Deployment (Render + Vercel)
 
-Deploy the backend first, then the frontend. Use the actual service hostnames in the settings below.
+Deploy the backend on **Render** first, then deploy the frontend on **Vercel**. Use the actual service hostnames in the settings below.
 
-### Django Web Service
+### Backend: Django Web Service (Render)
 
 Create a Render Web Service:
 
@@ -223,28 +223,29 @@ Create a Render Web Service:
 - Start command: `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
 - Health check path: `/api/health/`
 
-Set these environment variables in the service dashboard:
+Set these environment variables in the Render dashboard:
 
 ```text
 DJANGO_DEBUG=false
 DJANGO_SECRET_KEY=<generated-long-random-secret>
 DJANGO_ALLOWED_HOSTS=<backend-hostname>
-FRONTEND_ORIGINS=https://<frontend-hostname>
+FRONTEND_ORIGINS=https://<your-vercel-app>.vercel.app
 OPENROUTESERVICE_API_KEY=<provider-key>
 ```
 
 Do not include `https://` in `DJANGO_ALLOWED_HOSTS`; include it in `FRONTEND_ORIGINS`. Never use the development secret or enable Django debug mode on a public service.
 
-### React Static Site
+### Frontend: React Static Site (Vercel)
 
-Create a Render Static Site:
+Import the repository in Vercel and configure:
 
-- Root directory: `frontend`
-- Build command: `npm install && npm run build`
-- Publish directory: `dist`
-- Build environment variable: `VITE_API_BASE_URL=https://<backend-hostname>/api`
+- Framework Preset: `Vite`
+- Root Directory: `frontend`
+- Build Command: `npm run build`
+- Output Directory: `dist`
+- Environment Variable: `VITE_API_BASE_URL=https://<backend-hostname>/api`
 
-After creating the static site, set `FRONTEND_ORIGINS` on the backend to the exact static-site origin and redeploy/restart the backend. The status indicator calls the health endpoint and can retry for up to two minutes to wake a sleeping free-tier backend. A successful health check confirms Django availability only; it does not guarantee that routing, geocoding, or weather providers are healthy.
+After deploying to Vercel, update `FRONTEND_ORIGINS` on Render to your exact Vercel origin (for example `https://your-app.vercel.app`, with no trailing slash) and redeploy/restart the Render backend. The status indicator calls the health endpoint and can retry for up to two minutes to wake a sleeping free-tier backend. A successful health check confirms Django availability only; it does not guarantee that routing, geocoding, or weather providers are healthy.
 
 ## Validation
 
